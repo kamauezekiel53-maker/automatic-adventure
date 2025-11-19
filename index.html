@@ -1,9 +1,10 @@
 <!doctype html>
+
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>GiftedTech Movie Hub</title>
+  <title>GiftedTech Movie Hub — Fixed</title>
   <style>
     :root{--bg:#0b0b0b;--card:#0f0f12;--muted:#9aa0a6;--accent:#e50914;color-scheme:dark}
     body{margin:0;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:#fff;padding:18px}
@@ -39,59 +40,52 @@
 </head>
 <body>
   <header>
-    <h1>GiftedTech Movie Hub</h1>
+    <h1>GiftedTech Movie Hub — Fixed</h1>
     <div class="searchRow">
       <input id="q" placeholder="Search movies or series..." />
       <button id="searchBtn">Search</button>
       <button id="popularBtn">Popular</button>
     </div>
-  </header>
-
-  <main>
+  </header>  <main>
     <div id="left">
       <div id="resultsCount">Start by searching</div>
       <div id="results"></div>
+    </div><div id="right">
+  <div id="playerBox">
+    <video id="player" controls crossorigin="anonymous">
+      <source id="playerSource" src="" type="video/mp4" />
+      Your browser does not support the video tag.
+    </video>
+
+    <div class="controls">
+      <select id="qualitySelect"><option value="">Quality</option></select>
+      <select id="subtitleSelect"><option value="">Subtitles</option></select>
+
+      <a id="openSource" class="btn" target="_blank" rel="noopener">Open source</a>
+      <a id="downloadBtn" class="btn" download>Download</a>
+
+      <button id="togglePip" title="Picture in Picture">PIP</button>
+      <div style="flex:1"></div>
+      <div id="infoMini" class="small"></div>
     </div>
 
-    <div id="right">
-      <div id="playerBox">
-        <video id="player" controls crossorigin="anonymous">
-          <source id="playerSource" src="" type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
+    <div class="quickList" id="quickSources"></div>
+    <div class="quickList" id="quickSubs"></div>
 
-        <div class="controls">
-          <select id="qualitySelect"><option value="">Quality</option></select>
-          <select id="subtitleSelect"><option value="">Subtitles</option></select>
-
-          <a id="openSource" class="btn" target="_blank" rel="noopener">Open source</a>
-          <a id="downloadBtn" class="btn" download>Download</a>
-
-          <button id="togglePip" title="Picture in Picture">PIP</button>
-          <div style="flex:1"></div>
-          <div id="infoMini" class="small"></div>
-        </div>
-
-        <div class="quickList" id="quickSources"></div>
-        <div class="quickList" id="quickSubs"></div>
-
-        <div id="seriesBox" style="display:none; margin-top:12px;">
-          <h3 style="margin:6px 0 10px 0">Series Episodes</h3>
-          <div style="display:flex;gap:8px;">
-            <select id="seasonSelect" style="flex:1"></select>
-            <select id="episodeSelect" style="flex:1"></select>
-          </div>
-          <div id="episodeList"></div>
-        </div>
+    <div id="seriesBox" style="display:none; margin-top:12px;">
+      <h3 style="margin:6px 0 10px 0">Series Episodes</h3>
+      <div style="display:flex;gap:8px;">
+        <select id="seasonSelect" style="flex:1"></select>
+        <select id="episodeSelect" style="flex:1"></select>
       </div>
-
-      <div id="infoBox" style="margin-top:12px"></div>
+      <div id="episodeList"></div>
     </div>
-  </main>
+  </div>
 
-  <footer>Built for GiftedTech API • <span id="devNote"></span></footer>
+  <div id="infoBox" style="margin-top:12px"></div>
+</div>
 
-<script>
+  </main>  <footer>Built for GiftedTech API • <span id="devNote"></span></footer><script>
 /* CONFIG */
 const API_BASE = 'https://movieapi.giftedtech.co.ke/api';
 const resultsEl = document.getElementById('results');
@@ -148,14 +142,14 @@ function el(tag, attrs={}, children=[]){
 function setInfo(subject){
   currentMovie = subject;
   infoBox.innerHTML = '';
-  const title = el('h2', {text: subject.title || subject.postTitle || 'Untitled'});
+  const title = el('h2', {text: subject.title || subject.postTitle || subject.name || 'Untitled'});
   const meta = el('p', {
     html: `<strong>Release:</strong> ${subject.releaseDate || subject.year || 'unknown'} • 
            <strong>Duration:</strong> ${subject.duration? (Math.round(subject.duration/60)) + ' min' : '—' }`
   });
-  const desc = el('p',{text: subject.description || subject.synopsis || subject.postContent || 'No description available'});
+  const desc = el('p',{text: subject.description || subject.synopsis || subject.postContent || subject.overview || 'No description available'});
   const cover = el('img', {
-    src: subject.cover?.url || subject.thumbnail || '',
+    src: subject.cover?.url || subject.thumbnail || subject.poster || '',
     style:'width:100%; max-height:280px; object-fit:cover; border-radius:8px; margin-top:10px;'
   });
 
@@ -164,7 +158,7 @@ function setInfo(subject){
   infoBox.appendChild(desc);
   if(cover.src) infoBox.appendChild(cover);
 
-  const subsHint = el('p',{html:`<strong>Available subtitles:</strong> ${subject.subtitles || 'None'}`});
+  const subsHint = el('p',{html:`<strong>Available subtitles:</strong> ${Array.isArray(subject.subtitles)? subject.subtitles.length : (subject.subtitles ? 'Yes' : 'None')}`});
   infoBox.appendChild(subsHint);
 
   devNote.textContent = `API: ${API_BASE}`;
@@ -183,11 +177,11 @@ function renderResults(items){
 
   items.forEach(it=>{
     const card = el('div',{class:'card'});
-    const img = el('img',{class:'poster', src: it.cover?.url || it.thumbnail || ''});
+    const img = el('img',{class:'poster', src: it.cover?.url || it.thumbnail || it.poster || ''});
     const meta = el('div',{class:'meta'});
-    const h = el('h3',{text: it.title || it.postTitle || 'Untitled'});
+    const h = el('h3',{text: it.title || it.postTitle || it.name || 'Untitled'});
     const g = el('p',{text: `${it.countryName || ''} ${it.imdbRatingValue? (' • ★ ' + it.imdbRatingValue) : ''}`});
-    const genres = el('p',{class:'small', text: (it.genre || it.tags || '')});
+    const genres = el('p',{class:'small', text: (it.genre || it.tags || it.genres || '').toString()});
 
     meta.appendChild(h);
     meta.appendChild(g);
@@ -196,10 +190,9 @@ function renderResults(items){
     card.appendChild(meta);
 
     card.addEventListener('click', () => {
-      // open details in-place by calling selectMovie with subjectId
-      const id = it.subjectId || it.id || it.postId;
-      if(!id) return alert('No id');
-      // Scroll right into view
+      // robust id extraction
+      const id = it.subjectId || it.id || it.postId || it._id || it.subject_id || it.movieId || it.movie_id;
+      if(!id) return alert('No id available for that item — check console logs');
       window.scrollTo({top:0,behavior:'smooth'});
       selectMovie(id);
     });
@@ -208,28 +201,75 @@ function renderResults(items){
   });
 }
 
-/* API CALLS */
+/* SMART API HELPERS */
+async function tryFetch(url){
+  try{
+    const r = await fetch(url);
+    const text = await r.text();
+    try{ return JSON.parse(text); } catch(e){ return {rawText: text, ok: r.ok, status: r.status}; }
+  }catch(e){ throw e; }
+}
+
 async function apiSearch(query){
   if(!query) return null;
-  const safeQ = encodeURIComponent(query.trim());
-  const r = await fetch(`${API_BASE}/search/${safeQ}`);
-  if(!r.ok) throw new Error('Search failed');
-  return r.json();
+  const q = encodeURIComponent(query.trim());
+  const endpoints = [
+    `${API_BASE}/search/${q}`,
+    `${API_BASE}/search?q=${q}`,
+    `${API_BASE}/search?query=${q}`,
+    `${API_BASE}/search/${q}?page=1`
+  ];
+
+  for(const u of endpoints){
+    try{
+      const data = await tryFetch(u);
+      // accept many shapes: {results:[]}, {results:{items:[]}}, []
+      if(!data) continue;
+      if(Array.isArray(data)) return {results: data};
+      if(data.results) return data;
+      // some responses directly return items
+      if(data.items) return {results: {items: data.items}};
+      // fallback: if object contains many entries, return as results
+      if(Object.keys(data).length > 0) return data;
+    }catch(e){ console.warn('search endpoint failed', u, e); }
+  }
+  throw new Error('All search endpoints failed');
 }
 
 async function apiInfo(id){
-  const r = await fetch(`${API_BASE}/info/${id}`);
-  if(!r.ok) throw new Error('Info failed');
-  return r.json();
+  // id may contain query string already
+  const candidates = [
+    `${API_BASE}/info/${id}`,
+    `${API_BASE}/info?id=${id}`,
+    `${API_BASE}/info/${id}/`,
+    `${API_BASE}/item/${id}`
+  ];
+
+  for(const u of candidates){
+    try{
+      const data = await tryFetch(u);
+      if(data) return data;
+    }catch(e){ console.warn('info endpoint failed', u, e); }
+  }
+  throw new Error('All info endpoints failed');
 }
 
 async function apiSources(id, season, episode){
-  let url = `${API_BASE}/sources/${id}`;
-  if(season) url += `?season=${season}`;
-  if(episode) url += `${season?'&':'?'}episode=${episode}`;
-  const r = await fetch(url);
-  if(!r.ok) throw new Error('Sources failed');
-  return r.json();
+  const base = `${API_BASE}/sources/${id}`;
+  const combos = [];
+  if(season && episode) combos.push(`${base}?season=${season}&episode=${episode}`);
+  if(season) combos.push(`${base}?season=${season}`);
+  combos.push(base);
+  // try variations
+  combos.push(`${API_BASE}/sources/${id}/`);
+
+  for(const u of combos){
+    try{
+      const data = await tryFetch(u);
+      if(data) return data;
+    }catch(e){ console.warn('sources endpoint failed', u, e); }
+  }
+  throw new Error('All sources endpoints failed');
 }
 
 /* SEARCH EVENTS */
@@ -240,7 +280,17 @@ searchBtn?.addEventListener('click', async ()=>{
   resultsEl.innerHTML = '<div>Loading...</div>';
   try{
     const data = await apiSearch(q);
-    renderResults(data?.results?.items || data?.results || []);
+    // try to normalize to array
+    let items = [];
+    if(Array.isArray(data)) items = data;
+    else if(Array.isArray(data.results?.items)) items = data.results.items;
+    else if(Array.isArray(data.results)) items = data.results;
+    else if(Array.isArray(data.items)) items = data.items;
+    else if(data.results && data.results.length) items = data.results;
+    else items = Object.values(data).flat().filter(x=>typeof x === 'object');
+
+    renderResults(items);
+    console.log('Search response normalized:', data);
   }catch(e){
     console.error(e);
     resultsEl.innerHTML = '<div>Error</div>';
@@ -254,7 +304,7 @@ popularBtn?.addEventListener('click', async ()=>{
   for(const k of keys){
     try{
       const data = await apiSearch(k);
-      const items = data?.results?.items || data?.results || [];
+      const items = data?.results?.items || data?.results || data?.items || [];
       if(items.length){ renderResults(items); return; }
     }catch(e){ console.warn(e) }
   }
@@ -277,25 +327,31 @@ async function selectMovie(movieId){
 
   try{
     const info = await apiInfo(movieId);
+    // try to find subject object
     const subject = info?.results?.subject || info?.results || info;
+    console.log('API Info Response:', subject);
     setInfo(subject);
 
-    // Detect series
-    if (subject.type === "series" || subject.isSeries || subject.seasons || subject.episodes) {
-      // If API includes seasons array
+    // Detect series robustly
+    const isSeries = (subject?.type && String(subject.type).toLowerCase().includes('series')) || subject.isSeries || (subject.seasons && subject.seasons.length) || (subject.episodes && subject.episodes.length) || (subject.season_count && subject.season_count>0);
+    if(isSeries){
       await loadSeries(movieId, subject);
       return;
     }
 
-    // Movie flow
-    const srcResp = await apiSources(movieId);
-    currentSources = Array.isArray(srcResp?.results) ? srcResp.results : (srcResp?.results || []);
+    // Movie flow: first try subject.sources then sources endpoint
+    let srcResp = null;
+    if(subject?.sources) srcResp = subject;
+    else srcResp = await apiSources(movieId);
+
+    currentSources = Array.isArray(srcResp?.results) ? srcResp.results : (srcResp?.results || srcResp?.sources || srcResp?.items || []);
     currentSubtitles = srcResp?.subtitles || subject?.subtitlesList || subject?.subtitles || [];
 
     // Quick sources buttons
     quickSources.innerHTML = '';
     currentSources.forEach((s,i)=>{
-      const btn = el('div',{class:'src', text: s.quality || s.resolution || s.label || 'auto'});
+      const label = s.quality || s.resolution || s.label || s.name || 'auto';
+      const btn = el('div',{class:'src', text: label});
       btn.addEventListener('click', ()=> playSourceByIndex(i));
       quickSources.appendChild(btn);
     });
@@ -303,17 +359,18 @@ async function selectMovie(movieId){
     quickSubs.innerHTML = '';
     if(Array.isArray(currentSubtitles)){
       currentSubtitles.forEach(sub=>{
-        const div = el('div',{class:'sub', text: sub.label || sub.lanName || sub.language || sub});
+        const div = el('div',{class:'sub', text: sub.label || sub.lanName || sub.language || sub.lang || sub});
         div.addEventListener('click', ()=> setSubtitle(sub));
         quickSubs.appendChild(div);
 
-        const opt = el('option',{value: sub.url || '', text: sub.label || sub.lanName || sub.language || sub});
+        const opt = el('option',{value: sub.url || sub.file || '', text: sub.label || sub.lanName || sub.language || sub.lang || sub});
         subtitleSelect.appendChild(opt);
       });
     }
 
     currentSources.forEach(s=>{
-      const stream = s.stream_url || s.download_url || s.url;
+      const stream = s.stream_url || s.download_url || s.url || s.file;
+      if(!stream) return;
       const text = `${s.quality || s.resolution || 'auto'} • ${bytesTo(s.size)}`;
       const opt = el('option',{value:stream, text});
       qualitySelect.appendChild(opt);
@@ -325,7 +382,7 @@ async function selectMovie(movieId){
 
     const best = sorted[0];
     if(best){
-      const url = best.stream_url || best.download_url || best.url;
+      const url = best.stream_url || best.download_url || best.url || best.file;
       setPlayerSource(url);
       downloadBtn.href = url;
       openSource.href = url;
@@ -346,7 +403,6 @@ async function selectMovie(movieId){
 
 /* SERIES HANDLING */
 async function loadSeries(movieId, subject) {
-  // show box
   seriesBox.style.display = 'block';
   const seasonSelect = document.getElementById('seasonSelect');
   const episodeSelect = document.getElementById('episodeSelect');
@@ -355,32 +411,45 @@ async function loadSeries(movieId, subject) {
   episodeSelect.innerHTML = '';
   episodeList.innerHTML = '';
 
-  // If the subject already contains seasons/episodes
-  if (subject.seasons && subject.seasons.length) {
+  console.log('Series Subject Data:', subject);
+
+  if (subject.seasons && Array.isArray(subject.seasons) && subject.seasons.length > 0) {
     subject.seasons.forEach(s => {
-      const opt = el('option', {value: s.seasonNumber, text: 'Season ' + s.seasonNumber});
+      const opt = el('option', {value: s.seasonNumber || s.season || s.number, text: 'Season ' + (s.seasonNumber || s.season || s.number)});
       seasonSelect.appendChild(opt);
     });
-    // load episodes for first season
-    await loadEpisodes(movieId, subject, subject.seasons[0].seasonNumber);
+    const firstSeason = subject.seasons[0].seasonNumber || subject.seasons[0].season || subject.seasons[0].number || 1;
+    await loadEpisodes(movieId, subject, firstSeason);
     seasonSelect.onchange = () => loadEpisodes(movieId, subject, seasonSelect.value);
-    return;
+  } else if (subject.episodes && Array.isArray(subject.episodes) && subject.episodes.length > 0) {
+    const seasonsMap = {};
+    subject.episodes.forEach(ep => {
+      const seasonNum = ep.season || ep.seasonNumber || 1;
+      if (!seasonsMap[seasonNum]) seasonsMap[seasonNum] = [];
+      seasonsMap[seasonNum].push(ep);
+    });
+    Object.keys(seasonsMap).sort((a,b)=>a-b).forEach(seasonNum=>{
+      const opt = el('option',{value:seasonNum, text:'Season '+seasonNum});
+      seasonSelect.appendChild(opt);
+    });
+    const tempSubject = { seasons: Object.entries(seasonsMap).map(([seasonNumber, episodes])=>({ seasonNumber: parseInt(seasonNumber), episodes })) };
+    const firstSeason = Object.keys(seasonsMap).sort((a,b)=>a-b)[0];
+    await loadEpisodes(movieId, tempSubject, firstSeason);
+    seasonSelect.onchange = () => loadEpisodes(movieId, tempSubject, seasonSelect.value);
+  } else {
+    try {
+      const seasonCount = subject.season_count || subject.seasons_count || 1;
+      for (let i = 1; i <= seasonCount; i++) {
+        const opt = el('option', {value: i, text: 'Season ' + i});
+        seasonSelect.appendChild(opt);
+      }
+      await loadEpisodes(movieId, null, 1);
+      seasonSelect.onchange = () => loadEpisodes(movieId, null, seasonSelect.value);
+    } catch (e) {
+      console.error("Could not load series ", e);
+      seriesBox.innerHTML = '<p>Could not load series information</p>';
+    }
   }
-
-  // Fallback: if subject has episodes flat list, try to construct a fake season
-  if (subject.episodes && subject.episodes.length) {
-    // put all episodes under season 1
-    const s = {seasonNumber:1, episodes: subject.episodes};
-    const opt = el('option', {value: 1, text: 'Season 1'});
-    seasonSelect.appendChild(opt);
-    await loadEpisodes(movieId, {seasons:[s]}, 1);
-    seasonSelect.onchange = () => loadEpisodes(movieId, {seasons:[s]}, seasonSelect.value);
-    return;
-  }
-
-  // If none available, try fetching sources for season/episode 1 to see if API supports it
-  seasonSelect.appendChild(el('option',{value:1,text:'Season 1'}));
-  await loadEpisodes(movieId, {seasons:[{seasonNumber:1, episodes:[{episodeNumber:1, title:'Episode 1'}]}]}, 1);
 }
 
 /* Load episodes UI for a season */
@@ -389,24 +458,59 @@ async function loadEpisodes(movieId, subject, seasonNumber) {
   episodeSelect.innerHTML = '';
   episodeList.innerHTML = '';
 
-  // Find season in subject
-  const season = (subject.seasons || []).find(s => String(s.seasonNumber) == String(seasonNumber));
-  if (!season) return;
+  if (subject && subject.seasons) {
+    const season = subject.seasons.find(s => (s.seasonNumber == seasonNumber || s.season == seasonNumber || s.number == seasonNumber));
+    if (season && season.episodes) { renderEpisodes(season.episodes, seasonNumber); return; }
+  }
 
-  // Build episode list & select options
-  season.episodes.forEach((ep, idx) => {
-    const epNum = ep.episodeNumber || ep.episode || (idx+1);
+  try {
+    const infoResp = await apiInfo(`${movieId}?season=${seasonNumber}`);
+    console.log(`Info for Season ${seasonNumber}:`, infoResp);
+
+    let episodes = [];
+    if (infoResp?.results?.episodes) episodes = infoResp.results.episodes;
+    else if (Array.isArray(infoResp?.results) && infoResp.results.length > 0) episodes = infoResp.results;
+
+    if (!episodes || episodes.length === 0) {
+      const srcResp = await apiSources(movieId, seasonNumber, null);
+      console.log(`Sources for Season ${seasonNumber}:`, srcResp);
+      if (srcResp?.episodes) episodes = srcResp.episodes;
+      else if (Array.isArray(srcResp?.results) && srcResp.results.length > 0) episodes = srcResp.results;
+      else if (srcResp?.results?.episodes) episodes = srcResp.results.episodes;
+    }
+
+    renderEpisodes(episodes, seasonNumber);
+  } catch (e) {
+    console.error("Could not load episodes:", e);
+    episodeList.innerHTML = '<p>Could not load episodes for this season</p>';
+  }
+}
+
+/* Render episodes UI */
+function renderEpisodes(episodes, seasonNumber) {
+  const episodeSelect = document.getElementById('episodeSelect');
+  episodeSelect.innerHTML = '';
+  episodeList.innerHTML = '';
+
+  if (!episodes || episodes.length === 0) {
+    episodeList.innerHTML = '<p>No episodes found for this season</p>';
+    return;
+  }
+
+  episodes.forEach((ep, idx) => {
+    const epNum = ep.episodeNumber || ep.episode || ep.number || (idx + 1);
     const titleText = ep.title || ep.name || `Episode ${epNum}`;
+    const thumbnail = ep.thumbnail || ep.poster || currentMovie?.cover?.url || currentMovie?.thumbnail || '';
 
-    const opt = el('option',{value: epNum, text: `E${epNum} — ${titleText}`});
+    const opt = el('option', { value: epNum, text: `E${epNum} — ${titleText}` });
     episodeSelect.appendChild(opt);
 
-    const card = el('div',{class:'epCard'});
-    const img = el('img',{src: ep.thumbnail || subject.cover?.url || ''});
-    const t = el('p',{text: `${titleText}`, style:'font-size:13px;margin:6px 0 0 0;'});
+    const card = el('div', { class: 'epCard' });
+    const img = el('img', { src: thumbnail });
+    const title = el('p', { text: titleText, style: 'font-size:13px;margin:6px 0 0 0;' });
     card.appendChild(img);
-    card.appendChild(t);
-    card.addEventListener('click', ()=>{
+    card.appendChild(title);
+    card.addEventListener('click', () => {
       episodeSelect.value = epNum;
       highlightEpisode(epNum);
       selectEpisode(movieId, seasonNumber, epNum);
@@ -414,37 +518,54 @@ async function loadEpisodes(movieId, subject, seasonNumber) {
     episodeList.appendChild(card);
   });
 
-  // on change -> load episode
   episodeSelect.onchange = () => {
     highlightEpisode(episodeSelect.value);
     selectEpisode(movieId, seasonNumber, episodeSelect.value);
   };
 
-  // auto load first episode
-  const firstEp = season.episodes[0];
-  const firstNum = firstEp.episodeNumber || firstEp.episode || 1;
-  episodeSelect.value = firstNum;
-  highlightEpisode(firstNum);
-  selectEpisode(movieId, seasonNumber, firstNum);
+  const firstEpNum = episodes[0].episodeNumber || episodes[0].episode || episodes[0].number || 1;
+  episodeSelect.value = firstEpNum;
+  highlightEpisode(firstEpNum);
+  selectEpisode(movieId, seasonNumber, firstEpNum);
 }
 
 /* Select episode - fetch sources with season & episode */
 async function selectEpisode(movieId, season, episode) {
   try{
-    const srcResp = await apiSources(movieId, season, episode);
-    currentSources = Array.isArray(srcResp?.results) ? srcResp.results : (srcResp?.results || []);
-    currentSubtitles = srcResp?.subtitles || [];
+    let srcResp = null;
+    try {
+      srcResp = await apiInfo(`${movieId}?season=${season}&episode=${episode}`);
+      console.log(`Info with S${season}E${episode}:`, srcResp);
+    } catch (e) {
+      console.log('Info endpoint failed, trying sources endpoint');
+      srcResp = await apiSources(movieId, season, episode);
+    }
 
-    // Build UI
+    currentSources = [];
+    currentSubtitles = [];
+
+    if (srcResp?.results?.sources) {
+      currentSources = Array.isArray(srcResp.results.sources) ? srcResp.results.sources : [srcResp.results.sources];
+      currentSubtitles = srcResp.results.subtitles || [];
+    } else if (Array.isArray(srcResp?.results)) {
+      currentSources = srcResp.results;
+    } else if (srcResp?.results?.sources) {
+      currentSources = Array.isArray(srcResp.results.sources) ? srcResp.results.sources : [srcResp.results.sources];
+      currentSubtitles = srcResp.results.subtitles || [];
+    } else {
+      currentSources = Array.isArray(srcResp?.results) ? srcResp.results : (srcResp?.results || srcResp?.sources || srcResp?.items || []);
+      currentSubtitles = srcResp?.subtitles || [];
+    }
+
     qualitySelect.innerHTML = '<option value="">Select quality</option>';
     quickSources.innerHTML = '';
     quickSubs.innerHTML = '';
     subtitleSelect.innerHTML = '<option value="">Subtitles (none)</option>';
 
     currentSources.forEach((s,i)=>{
-      const stream = s.stream_url || s.download_url || s.url;
+      const stream = s.stream_url || s.download_url || s.url || s.file;
       if(!stream) return;
-      const btn = el('div',{class:'src', text: s.quality || s.resolution || 'auto'});
+      const btn = el('div',{class:'src', text: s.quality || s.resolution || s.label || 'auto'});
       btn.addEventListener('click', ()=> playSourceByIndex(i));
       quickSources.appendChild(btn);
 
@@ -454,16 +575,16 @@ async function selectEpisode(movieId, season, episode) {
 
     if(Array.isArray(currentSubtitles)){
       currentSubtitles.forEach(sub=>{
-        const div = el('div',{class:'sub', text: sub.label || sub.lanName || sub.language || sub});
+        const div = el('div',{class:'sub', text: sub.label || sub.lanName || sub.language || sub.lang || sub});
         div.addEventListener('click', ()=> setSubtitle(sub));
         quickSubs.appendChild(div);
-        const opt = el('option',{value: sub.url || '', text: sub.label || sub.lanName || sub.language || sub});
+        const opt = el('option',{value: sub.url || sub.file || '', text: sub.label || sub.lanName || sub.language || sub.lang || sub});
         subtitleSelect.appendChild(opt);
       });
     }
 
-    const best = currentSources.find(s => s.stream_url || s.download_url || s.url);
-    const url = best ? (best.stream_url || best.download_url || best.url) : null;
+    const best = currentSources.find(s => s.stream_url || s.download_url || s.url || s.file);
+    const url = best ? (best.stream_url || best.download_url || best.url || best.file) : null;
     if(url){
       setPlayerSource(url);
       downloadBtn.href = url;
@@ -477,7 +598,6 @@ async function selectEpisode(movieId, season, episode) {
       else addTrack(subtitleSelect.value, subtitleSelect.selectedOptions[0].text);
     };
 
-    // Auto-play next on ended
     player.onended = () => autoNextEpisode(movieId, season, episode);
   }catch(e){
     console.error('selectEpisode failed', e);
@@ -507,7 +627,7 @@ function autoNextEpisode(movieId, season, episode) {
 /* SOURCE PLAY / PLAYER CONTROL */
 function playSourceByIndex(i){
   const s = currentSources[i];
-  const url = s.stream_url || s.download_url || s.url;
+  const url = s.stream_url || s.download_url || s.url || s.file;
   setPlayerSource(url);
   qualitySelect.value = url;
   downloadBtn.href = url;
@@ -523,7 +643,6 @@ function setPlayerSource(url){
   // HLS support
   if (url.includes('.m3u8')) {
     if (window.Hls && Hls.isSupported()) {
-      // destroy existing instances if any
       if (player._hls) try{ player._hls.destroy(); }catch(e){}
       const hls = new Hls();
       player._hls = hls;
@@ -532,23 +651,19 @@ function setPlayerSource(url){
     } else if (player.canPlayType('application/vnd.apple.mpegurl')) {
       playerSource.src = url;
     } else {
-      console.warn('HLS not supported');
-      // optional: try to use a CORS proxy or inform user
+      console.warn('HLS not supported by browser. Consider using Hls.js or provide MP4 sources.');
+      playerSource.src = url; // still set so user can try native or extension
     }
   } else {
-    // normal mp4/webm
     playerSource.src = url;
   }
 
+  // attempt to play — gracefully handle autoplay restrictions
   player.load();
   player.play().catch(e => {
-    console.warn('play failed, trying fallback', e);
-    // Optional: attempt a CORS proxy as last resort
-    // const proxyUrl = `https://cors-anywhere.herokuapp.com/${url}`;
-    // playerSource.src = proxyUrl;
-    // player.load();
-    // player.play().catch(()=>console.error('Playback failed even with proxy'));
+    console.warn('play failed (possibly blocked by autoplay/CORS):', e);
   });
+
   openSource.href = url;
   downloadBtn.href = url;
 }
@@ -563,14 +678,12 @@ function addTrack(url, label){
   track.src = url;
   track.default = true;
   player.appendChild(track);
-  setTimeout(()=> {
-    try { track.mode = 'showing'; } catch(e){}
-  }, 250);
+  setTimeout(()=> { try { track.mode = 'showing'; } catch(e){} }, 250);
 }
 function removeTracks(){ player.querySelectorAll('track').forEach(t=>t.remove()); }
 function setSubtitle(sub){
-  const url = sub.url || '';
-  const name = sub.label || sub.lanName || sub.language || sub;
+  const url = sub.url || sub.file || '';
+  const name = sub.label || sub.lanName || sub.language || sub.lang || sub;
   const active = Array.from(player.querySelectorAll('track')).some(t => t.src === url);
   if(active) removeTracks();
   else addTrack(url, name);
@@ -580,28 +693,21 @@ function setSubtitle(sub){
 /* PIP */
 document.getElementById('togglePip')?.addEventListener('click', async ()=>{
   try{
-    if(document.pictureInPictureElement){
-      await document.exitPictureInPicture();
-    } else {
-      await player.requestPictureInPicture();
-    }
+    if(document.pictureInPictureElement){ await document.exitPictureInPicture(); }
+    else { await player.requestPictureInPicture(); }
   }catch(e){console.warn(e)}
 });
 
 /* DEFAULT LOAD */
 (async function init(){
-  // Load popular on start
   try{
     const data = await apiSearch('popular');
-    renderResults(data?.results?.items || data?.results || []);
-  }catch(e){
-    resultsEl.innerHTML = '<div>Start by searching a movie</div>';
-  }
+    const items = data?.results?.items || data?.results || data?.items || [];
+    renderResults(items);
+  }catch(e){ resultsEl.innerHTML = '<div>Start by searching a movie</div>'; }
 })();
 
-qInput?.addEventListener('keydown', e=>{
-  if(e.key==='Enter') searchBtn.click();
-});
+qInput?.addEventListener('keydown', e=>{ if(e.key==='Enter') searchBtn.click(); });
 
 /* Load HLS.js dynamically */
 if (!window.Hls) {
@@ -610,6 +716,5 @@ if (!window.Hls) {
   script.onload = ()=> console.log('Hls loaded');
   document.head.appendChild(script);
 }
-</script>
-</body>
-  </html>
+</script></body>
+</html>
